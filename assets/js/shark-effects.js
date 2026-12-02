@@ -11,7 +11,6 @@
     const value = Math.round(red * 0.2126 + green * 0.7152 + blue * 0.0722);
     return `#${value.toString(16).padStart(2, '0').repeat(3)}`;
   };
-
   /* ------------------------------------------------------------------ *
    * Anatomia dos tubarões (vista superior)
    *
@@ -61,6 +60,7 @@
       ridges: [[112, 176], [254, 266]],
     },
   };
+  const CLICK_PALETTE = ['#b8bec4', '#f2f4f5'];
 
   // Converte um caminho SVG simples (M, L, Q, C, Z em coordenadas absolutas) em polígono.
   const parsePath = (d, steps = 12) => {
@@ -139,7 +139,6 @@
       this.visible = false;
       this.orbs = [];
       this.orbExpiryTimer = 0;
-      this.orbPoints = this.createOrbPoints();
       this.bgStars = this.createBgStars();
       this.shapes = {
         reef: this.createAnatomy('reef'),
@@ -150,19 +149,19 @@
         {
           type: 'hammerhead', palette: 'hammerhead',
           startX: 0.28, startY: 0.35, startHeading: 0.35,
-          phase: 0.8, speed: 0.052, size: 1.06, beat: 1.85, amp: 0.92,
+          phase: 0.8, speed: 0.042, size: 1.06, beat: 1.85, amp: 0.92,
           seed1: randomBetween(0, 10), seed2: randomBetween(0, 10), seed3: randomBetween(0, 10),
         },
         {
           type: 'reef', palette: 'reefBlue',
           startX: 0.72, startY: 0.42, startHeading: 2.65,
-          phase: 2.9, speed: 0.055, size: 1.12, beat: 2.05, amp: 0.92,
+          phase: 2.9, speed: 0.044, size: 1.12, beat: 2.05, amp: 0.92,
           seed1: randomBetween(0, 10), seed2: randomBetween(0, 10), seed3: randomBetween(0, 10),
         },
         {
           type: 'reef', palette: 'reefTeal',
           startX: 0.48, startY: 0.68, startHeading: -1.25,
-          phase: 5.0, speed: 0.058, size: 0.94, beat: 2.25, amp: 0.88,
+          phase: 5.0, speed: 0.046, size: 0.94, beat: 2.25, amp: 0.88,
           seed1: randomBetween(0, 10), seed2: randomBetween(0, 10), seed3: randomBetween(0, 10),
         },
       ];
@@ -173,10 +172,11 @@
         reefTeal: ['#294967', '#2c5377', '#315e87', '#376994', '#3b739f', '#477eaa', '#6989a3', '#78823b', '#527e47', '#70588f', '#a78b43','#e0c75f', '#ff8800'],
         hammerhead: ['#4c532b', '#59622f', '#667036', '#747c3c', '#858a46', '#949855', '#a4a464', '#3c5e83', '#5e8141', '#6e5a85', '#ad9751'],
       };
+      const softWhites = ['#b8bcc0', '#c4c8cc', '#d0d4d7', '#dce0e2', '#e6e8ea', '#eff0f1'];
       this.twinklePalettes = {
-        reefBlue: ['#4b86bd', '#649047', '#9b914a', '#8e67af', '#001aff','#747ed8','#ffffff','#c4c4c4'],
-        reefTeal: ['#4c83ad', '#68904e', '#96954f', '#8267a3','#001aff','#747ed8'],
-        hammerhead: ['#a6a755', '#8e9d4f', '#5f7b99', '#a88761','#e4e00f','#f56a19','#ff6e6e'],
+        reefBlue: softWhites,
+        reefTeal: softWhites,
+        hammerhead: ['#dfe86f', '#c6d957', '#a7bc46', '#91a34c', '#c7b65f', '#a88761', '#c3bd79'],
       };
       this.renderPalettes = {
         reefBlue: this.palettes.reefBlue.map(grayscale),
@@ -231,7 +231,7 @@
       while (last.t < targetTime + 0.2) {
         const t = last.t + dt;
         // Velocidade calma e constante (sem freadas)
-        const speed = fish.speed * (1 + 0.08 * Math.sin(t * 0.22 + fish.phase));
+        const speed = fish.speed * (1 + 0.04 * Math.sin(t * 0.22 + fish.phase));
 
         // Mudança de direção suave pelo espaço
         let desiredTurn = 0.14 * Math.sin(t * 0.21 + fish.seed1)
@@ -272,36 +272,6 @@
       }
     }
 
-    // Cria os pontos do clique em camadas fixas e bem próximas umas das outras.
-    createOrbPoints() {
-      const points = [
-        { x: 0, y: 0, color: 2, cross: false, threshold: 0.0 }
-      ];
-      const rings = [
-        { radius: 0.20, count: 6, offset: 0.0, threshold: 0.12 },
-        { radius: 0.39, count: 12, offset: 0.26, threshold: 0.28 },
-        { radius: 0.58, count: 16, offset: 0.08, threshold: 0.46 },
-        { radius: 0.78, count: 22, offset: 0.15, threshold: 0.66 },
-        { radius: 0.96, count: 28, offset: 0.0, threshold: 0.84 },
-      ];
-      rings.forEach(ring => {
-        for (let i = 0; i < ring.count; i++) {
-          const angle = i / ring.count * Math.PI * 2 + ring.offset;
-          const radius = ring.radius + randomBetween(-0.012, 0.012);
-          const seed = Math.random();
-          const threshold = clamp(ring.threshold + randomBetween(-0.03, 0.03), 0.02, 0.94);
-          points.push({
-            x: Math.cos(angle) * radius,
-            y: Math.sin(angle) * radius,
-            color: seed < 0.65 ? 0 : seed < 0.9 ? 1 : 2,
-            cross: seed > 0.90,
-            threshold,
-          });
-        }
-      });
-      return points;
-    }
-
     // Pontos de fundo com cintilação harmônica (mesma paleta dos tubarões)
     createBgStars() {
       const stars = [];
@@ -326,7 +296,15 @@
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (!rect.width || !rect.height || x < 0 || y < 0 || x > rect.width || y > rect.height) return;
-      this.orbs.push({ x: x / rect.width, y: y / rect.height, born: performance.now(), duration: 1100 });
+      const scale = clamp(rect.width / 1280, 0.5, 1.05);
+      const gridStepX = 6.8 * scale;
+      const gridStepY = 7.2 * scale;
+      const column = Math.round(x / gridStepX);
+      const rowOffset = (column & 1) ? 0.5 * gridStepY : 0;
+      const row = Math.max(0, Math.round((y - rowOffset) / gridStepY));
+      const centerX = Math.min(column * gridStepX, rect.width);
+      const centerY = Math.min(row * gridStepY + rowOffset, rect.height);
+      this.orbs.push({ x: centerX / rect.width, y: centerY / rect.height, born: performance.now(), duration: 1000 });
       if (this.orbs.length > 8) this.orbs.shift();
       this.render();
       this.scheduleOrbExpiry();
@@ -471,7 +449,7 @@
 
       // Onda de natação que viaja da metade posterior até a ponta da cauda
       const nodes = fish.nodes;
-      const amplitude = SHAPE_LENGTH * 0.082 * scale * fish.amp * (1 + 0.08 * Math.sin(time * 0.25 + fish.phase));
+      const amplitude = SHAPE_LENGTH * 0.066 * scale * fish.amp * (1 + 0.08 * Math.sin(time * 0.25 + fish.phase));
       const wavePhase = u => 5.0 * u - fish.beat * time + fish.phase;
 
       for (let i = 0; i < count; i++) {
@@ -604,12 +582,13 @@
       const edgeAppear = clamp((boundaryDist + 1.2) / 2.0, 0.35, 1);
 
       // Multiplica o raio do símbolo por 1.48 sem alterar o tamanho do corpo do tubarão
-      const symbolBoost = 1.48;
+      const symbolBoost = 1.62;
 
       return {
         color,
         radius: radius * symbolBoost * scale * edgeAppear,
         onFin,
+        dorsal: ridge,
         bodyX,
         tailStart: spec.tailStart,
       };
@@ -621,6 +600,8 @@
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const t = this.elapsed;
+      const now = performance.now();
+      this.orbs = this.orbs.filter(orb => now < orb.born + orb.duration);
 
       // Espaço onde eles nadam: pontos estáticos de fundo + efeito de pisca harmônico
       this.bgStars.forEach(star => {
@@ -667,6 +648,9 @@
       // mantendo o tamanho real dos tubarões (scale) intacto.
       const gridStepX = 6.8 * baseScale;
       const gridStepY = 7.2 * baseScale;
+      const orbStates = this.getOrbStates(now, w, h);
+      const occupiedGridCells = new Set();
+      const renderedOrbCells = new Set();
 
       this.fish.forEach(fish => {
         const anatomy = this.shapes[fish.type];
@@ -700,7 +684,9 @@
         ctx.save();
         // Separamos caminhos de contorno (bolinhas vazadas, '+', 'x') e preenchidos (bolinhas cheias)
         const strokePaths = palette.map(() => new Path2D());
-        const fillPaths = palette.map(() => new Path2D());
+        const accentPaths = twinklePalette.map(() => new Path2D());
+        const clickStrokePaths = CLICK_PALETTE.map(() => new Path2D());
+        const clickFillPaths = CLICK_PALETTE.map(() => new Path2D());
         const highlights = [];
 
         for (let c = cStart; c <= cEnd; c++) {
@@ -711,39 +697,67 @@
             const sample = this.sampleStaticPoint(fish, anatomy, px, py, scale, bank, spread, t);
             if (!sample) continue;
 
-            // Mutação aleatória de forma ao longo do tempo conforme o tubarão nada:
-            // 0 = bolinha vazada, 1 = bolinha preenchida, 2 = '+', 3 = 'x'
+            const cellKey = `${c},${r}`;
+            occupiedGridCells.add(cellKey);
+            const clickMark = this.getOrbMark(px, py, c, r, orbStates);
+
+            // A cabeça e a dorsal têm símbolos estáveis; o restante continua se transformando.
             const cellHash = Math.abs(Math.sin(c * 127.1 + r * 311.7) * 43758.5453);
-            const morphSpeed = 0.7 + (cellHash % 1) * 0.9;
+            const shapeRoll = cellHash % 1;
+            const headZone = sample.bodyX < (fish.type === 'hammerhead' ? 40 : 30);
+            const morphSpeed = 0.7 + shapeRoll * 0.9;
             const morphPhase = (cellHash * 17.3) % 10 + (this.motion.matches ? 0 : t * morphSpeed);
             const stateRoll = Math.abs(Math.sin(morphPhase)) % 1;
+            const symbolRoll = headZone ? shapeRoll : stateRoll;
+            let shapeType = 0; // Círculo vazado
 
-            let shapeType = 0; // Bolinha vazada (padrão)
-            if (stateRoll > 0.84) {
+            if (sample.dorsal || (headZone && shapeRoll > 0.68)) {
+              shapeType = 1; // Ponto preenchido na cabeça e na nadadeira dorsal
+            } else if (symbolRoll > 0.75) {
               shapeType = 2; // '+'
-            } else if (stateRoll > 0.68) {
+            } else if (symbolRoll > 0.50) {
               shapeType = 3; // 'x'
-            } else if (stateRoll > 0.48) {
+            } else if (symbolRoll > 0.44) {
               shapeType = 1; // Bolinha preenchida
             }
 
-            if (shapeType === 1) {
-              this.drawSymbol(fillPaths[sample.color], shapeType, px, py, sample.radius);
+            if (clickMark) {
+              if (!renderedOrbCells.has(cellKey)) {
+                renderedOrbCells.add(cellKey);
+                const paths = clickMark.shapeType === 1 ? clickFillPaths : clickStrokePaths;
+                this.drawSymbol(paths[clickMark.color], clickMark.shapeType, px, py, sample.radius);
+              }
+            } else if (shapeType === 1) {
+              const accentColor = Math.floor(shapeRoll * twinklePalette.length);
+              this.drawSymbol(accentPaths[accentColor], shapeType, px, py, sample.radius);
             } else {
               this.drawSymbol(strokePaths[sample.color], shapeType, px, py, sample.radius);
             }
 
-            // Cintilação de luzes no tronco do tubarão sobre a grade estática
-            if (!this.motion.matches && !sample.onFin && sample.bodyX > 32 && sample.bodyX < sample.tailStart - 15) {
-              const twPeriod = 4.5 + ((cellHash * 29) % 1) * 6.5;
-              const twCycle = (t + (cellHash * 53) % twPeriod) % twPeriod;
-              const twDur = 1.35;
-              if (twCycle < twDur && ((c * 19 + r * 37) % 9 === 0)) {
-                const alpha = Math.pow(Math.sin((twCycle / twDur) * Math.PI), 2);
+            if (!clickMark && !this.motion.matches && sample.dorsal) {
+              const dorsalColor = Math.floor(shapeRoll * twinklePalette.length);
+              const pulsePeriod = 3.2 + ((cellHash * 29) % 1) * 3.8;
+              const pulseCycle = (t + (cellHash * 53) % pulsePeriod) % pulsePeriod;
+              const pulseDuration = 1.25;
+              if (pulseCycle < pulseDuration && ((c * 19 + r * 37) % 3 === 0)) {
+                const alpha = Math.pow(Math.sin((pulseCycle / pulseDuration) * Math.PI), 2);
+                const hPath = new Path2D();
+                this.drawSymbol(hPath, 1, px, py, sample.radius * 1.3);
+                highlights.push({ path: hPath, alpha, color: twinklePalette[dorsalColor], filled: true });
+              }
+            }
+
+            if (!clickMark && !this.motion.matches && !headZone && !sample.dorsal
+              && sample.bodyX > 32 && sample.bodyX < sample.tailStart - 15) {
+              const twinklePeriod = 2.8 + ((cellHash * 29) % 1) * 4.0;
+              const twinkleCycle = (t + (cellHash * 53) % twinklePeriod) % twinklePeriod;
+              const twinkleDuration = 1.35;
+              if (twinkleCycle < twinkleDuration && ((c * 19 + r * 37) % 2 === 0)) {
+                const alpha = Math.pow(Math.sin((twinkleCycle / twinkleDuration) * Math.PI), 2);
                 const hPath = new Path2D();
                 this.drawSymbol(hPath, shapeType, px, py, sample.radius * 1.22);
-                const twColor = twinklePalette[(c + r) % twinklePalette.length];
-                highlights.push({ path: hPath, alpha, color: twColor, filled: shapeType === 1 });
+                const twinkleColor = twinklePalette[(c + r) % twinklePalette.length];
+                highlights.push({ path: hPath, alpha, color: twinkleColor, filled: shapeType === 1 });
               }
             }
           }
@@ -751,20 +765,33 @@
 
         ctx.globalAlpha = (0.86 + Math.sin(t * 0.65 + fish.phase) * 0.04) * (small ? 0.8 : 1);
         // Traço mais encorpado para acompanhar o tamanho maior dos símbolos
-        ctx.lineWidth = 0.95 * scale;
+        ctx.lineWidth = 1.05 * scale;
         palette.forEach((color, i) => {
           ctx.fillStyle = color;
           ctx.strokeStyle = color;
           ctx.stroke(strokePaths[i]);
-          ctx.fill(fillPaths[i]);
+        });
+
+        accentPaths.forEach((path, i) => {
+          ctx.fillStyle = twinklePalette[i];
+          ctx.fill(path);
+        });
+
+        clickStrokePaths.forEach((path, i) => {
+          ctx.strokeStyle = CLICK_PALETTE[i];
+          ctx.stroke(path);
+        });
+        clickFillPaths.forEach((path, i) => {
+          ctx.fillStyle = CLICK_PALETTE[i];
+          ctx.fill(path);
         });
 
         highlights.forEach(highlight => {
-          ctx.globalAlpha = highlight.alpha * (small ? 0.8 : 0.98);
+          ctx.globalAlpha = highlight.alpha * (small ? 0.48 : 0.58);
           ctx.fillStyle = highlight.color;
           ctx.strokeStyle = highlight.color;
           ctx.shadowColor = highlight.color;
-          ctx.shadowBlur = 2.8 * scale;
+          ctx.shadowBlur = 1.4 * scale;
           ctx.lineWidth = 1.2 * scale;
           if (highlight.filled) ctx.fill(highlight.path);
           else ctx.stroke(highlight.path);
@@ -773,50 +800,82 @@
         ctx.restore();
       });
 
-      this.renderOrbs();
+      this.renderOrbs(gridStepX, gridStepY, baseScale, occupiedGridCells, orbStates, w, h);
       ctx.globalAlpha = 1;
     }
 
-    renderOrbs() {
-      const now = performance.now();
-      this.orbs = this.orbs.filter(orb => now < orb.born + orb.duration);
-      if (!this.orbs.length) return;
-      const palette = [
-        this.palettes.reefBlue[4],
-        this.palettes.reefTeal[4],
-        this.palettes.hammerhead[4],
-      ];
+    getOrbStates(now, width, height) {
+      const maxRadius = clamp(Math.min(width, height) * 0.05, 22, 34);
+      return this.orbs.map(orb => {
+        const progress = clamp((now - orb.born) / orb.duration);
+        const openness = progress < 0.44
+          ? progress / 0.44
+          : progress < 0.56 ? 1 : (1 - progress) / 0.44;
+        return {
+          centerX: orb.x * width,
+          centerY: orb.y * height,
+          maxRadius,
+          openness: this.motion.matches ? 1 : openness,
+        };
+      });
+    }
+
+    getOrbMark(x, y, column, row, orbStates) {
+      const hash = Math.abs(Math.sin(column * 127.1 + row * 311.7) * 43758.5453);
+      for (let i = orbStates.length - 1; i >= 0; i--) {
+        const state = orbStates[i];
+        const dx = (x - state.centerX) / state.maxRadius;
+        const dy = (y - state.centerY) / state.maxRadius;
+        const angle = Math.atan2(dy, dx);
+        const roundedHexRadius = 0.93 + 0.07 * Math.cos(angle * 6);
+        const distance = Math.hypot(dx, dy) / roundedHexRadius;
+        const waveAge = state.openness - distance;
+        if (waveAge <= 0) continue;
+        return {
+          shapeType: waveAge > 0.72 ? 1 : waveAge > 0.32 ? 0 : 3,
+          color: hash % 1 < 0.72 ? 0 : 1,
+        };
+      }
+      return null;
+    }
+
+    renderOrbs(gridStepX, gridStepY, scale, occupiedCells, orbStates, width, height) {
+      if (!orbStates.length) return;
+      const candidates = new Set();
+      orbStates.forEach(state => {
+        const cStart = Math.max(0, Math.floor((state.centerX - state.maxRadius) / gridStepX) - 1);
+        const cEnd = Math.min(Math.ceil(width / gridStepX), Math.ceil((state.centerX + state.maxRadius) / gridStepX) + 1);
+        const rStart = Math.max(0, Math.floor((state.centerY - state.maxRadius) / gridStepY) - 1);
+        const rEnd = Math.min(Math.ceil(height / gridStepY), Math.ceil((state.centerY + state.maxRadius) / gridStepY) + 1);
+        for (let c = cStart; c <= cEnd; c++) {
+          for (let r = rStart; r <= rEnd; r++) candidates.add(`${c},${r}`);
+        }
+      });
+
+      const strokePaths = CLICK_PALETTE.map(() => new Path2D());
+      const fillPaths = CLICK_PALETTE.map(() => new Path2D());
+      candidates.forEach(key => {
+        if (occupiedCells.has(key)) return;
+        const [column, row] = key.split(',').map(Number);
+        const x = column * gridStepX;
+        const y = row * gridStepY + ((column & 1) ? 0.5 * gridStepY : 0);
+        const mark = this.getOrbMark(x, y, column, row, orbStates);
+        if (!mark) return;
+        const paths = mark.shapeType === 1 ? fillPaths : strokePaths;
+        this.drawSymbol(paths[mark.color], mark.shapeType, x, y, 2.2 * scale);
+      });
+
       const ctx = this.ctx;
       ctx.save();
-      const maxRadius = clamp(Math.min(this.width, this.height) * 0.05, 22, 34);
-
-      this.orbs.forEach(orb => {
-        const progress = clamp((now - orb.born) / orb.duration);
-        const openness = this.motion.matches ? 1 : Math.sin(progress * Math.PI);
-        const fade = this.motion.matches
-          ? 0.85
-          : 0.95 * clamp(progress / 0.05) * (1 - clamp((progress - 0.88) / 0.12));
-        const centerX = orb.x * this.width;
-        const centerY = orb.y * this.height;
-        const paths = palette.map(() => new Path2D());
-
-        this.orbPoints.forEach(point => {
-          const localShow = clamp((openness - point.threshold) / 0.08);
-          if (localShow <= 0) return;
-          const x = centerX + point.x * maxRadius;
-          const y = centerY + point.y * maxRadius;
-          const pointRadius = 1.15 * (0.4 + 0.6 * localShow);
-          this.drawSymbol(paths[point.color], point.cross ? 2 : 0, x, y, pointRadius);
-        });
-
-        ctx.globalAlpha = fade;
-        ctx.lineWidth = 0.85;
-        ctx.shadowBlur = 2;
-        paths.forEach((path, index) => {
-          ctx.strokeStyle = palette[index];
-          ctx.shadowColor = palette[index];
-          ctx.stroke(path);
-        });
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 1.05 * scale;
+      strokePaths.forEach((path, i) => {
+        ctx.strokeStyle = CLICK_PALETTE[i];
+        ctx.stroke(path);
+      });
+      fillPaths.forEach((path, i) => {
+        ctx.fillStyle = CLICK_PALETTE[i];
+        ctx.fill(path);
       });
       ctx.restore();
     }
