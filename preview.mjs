@@ -12,12 +12,17 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.ogg': 'audio/ogg',
+  '.wasm': 'application/wasm',
+  '.wad': 'application/octet-stream',
+  '.cfg': 'text/plain; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
 };
 
 createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-    const target = resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
+    const target = resolve(root, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
     if (!target.startsWith(resolve(root) + sep)) {
       response.writeHead(403).end();
       return;

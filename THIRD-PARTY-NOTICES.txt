@@ -6,6 +6,20 @@ See KEYTHM-LICENSE.txt for the license text.
 The local Portuguese typing interface, colors, and presentation have been
 modified for this portfolio.
 
+The Doom browser page in doom/ is adapted from danborden1/doom-web
+(https://github.com/danborden1/doom-web), commit
+e0ba81004e27e7d66141925dfebb091a558e2fe8. Its HTML was modified for
+Portuguese navigation and labels in this portfolio.
+The Chocolate Doom WebAssembly engine is distributed under GPL-2.0.
+License: doom/COPYING
+Corresponding source: https://github.com/Saketh-Chandra/doom-wasm-pwa/tree/a77edfd8bbc7
+Build artifacts: https://github.com/Saketh-Chandra/doom-wasm-pwa/tree/5b1e1fe7385b6f0b19d60dece6adbf88f6842e20/src
+The unmodified DOOM1.WAD shareware game data is copyright id Software. It was
+extracted from https://www.gamers.org/pub/idgames/idstuff/doom/doom19s.zip
+SHA-256: 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
+DOOM, the DOOM logo and DOOM likenesses are trademarks of id Software.
+See doom/DOOM1-LICENSE.txt for the license and redistribution clarification.
+
 The MongoDB, MySQL, C#, and Visual Studio icons are from Devicon
 (https://github.com/devicons/devicon), distributed under the MIT License.
 Copyright (c) 2015 konpa.
