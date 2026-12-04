@@ -20,11 +20,20 @@
     background: #181818; color: #fff; text-decoration: none; font-size: 13px;
   }
   #back:focus-visible { outline: 2px solid #ff944d; outline-offset: 3px; }
+  canvas[data-menu] { cursor: default !important; }
   canvas {
     display: block; width: 100%; height: 100%;
     object-fit: contain; image-rendering: pixelated; outline: none;
     background: #000;
   }
+  #mouseHint {
+    position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%);
+    padding: 5px 12px; border-radius: 5px; pointer-events: none;
+    background: #111e; color: #eee; font-size: 12px; text-align: center;
+    width: max-content; max-width: 90%;
+  }
+  @media (any-pointer: fine) { canvas[data-playing] { cursor: crosshair; } }
+  @media not all and (any-pointer: fine) { #mouseHint { display: none; } }
 
   #boot {
     position: absolute; inset: 0; z-index: 20;
@@ -71,21 +80,21 @@
   /* Main row */
   .pad-main { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 
-  /* D-pad em cruz */
-  .dpad {
-    display: grid;
-    grid-template-areas: ". up ." "lf md rt" ". dn .";
-    grid-template-columns: 46px 46px 46px;
-    grid-template-rows: 46px 18px 46px;
-    gap: 3px;
-    flex-shrink: 0;
+  #stick {
+    width: clamp(84px, 28vw, 112px); aspect-ratio: 1; flex: none;
+    display: grid; place-items: center; position: relative;
+    touch-action: none; cursor: grab; border-radius: 50%;
+    border: 2px solid #595454;
+    background: radial-gradient(circle, #141313 48%, #292525 50%, #1c1919 70%);
   }
-  .dpad-btn {
-    border: 0; border-radius: 10px; background: #1e1e1e; color: #bbb;
-    font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  #stickThumb {
+    width: 40%; aspect-ratio: 1; pointer-events: none; border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, #595151, #322c2c 75%);
+    border: 1px solid #887979; box-shadow: 0 2px 5px #0009;
+    transition: transform 90ms ease-out;
   }
-  .dpad-btn:active, .dpad-btn.on { background: #b81b1b; color: #fff; }
-  .dpad-center { background: #111; border-radius: 6px; }
+  #stick.active { border-color: #bd5656; cursor: grabbing; }
+  #stick.active #stickThumb { transition: none; border-color: #ee9595; }
 
   /* Botões utilitários do centro */
   .pad-utils {
@@ -126,6 +135,7 @@
 <div id="wrap">
   <div id="screen">
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="mouseHint" hidden>Clique no jogo para controlar a visão. Esc solta o mouse.</div>
     <div id="boot">
       <div id="bootTitle">DOOM</div>
       <div id="bootHint">Shareware v1.9 &middot; Episódio 1</div>
@@ -145,15 +155,9 @@
       <button class="btn-sh" data-key="KeyQ" type="button">◄ STR</button>
       <button class="btn-sh" data-key="KeyE" type="button">STR ►</button>
     </div>
-    <!-- Main: D-pad | utils | face -->
     <div class="pad-main">
-      <!-- D-pad em cruz -->
-      <div class="dpad">
-        <button class="dpad-btn" data-key="ArrowUp"    type="button" style="grid-area:up">▲</button>
-        <button class="dpad-btn" data-key="ArrowLeft"  type="button" style="grid-area:lf">◄</button>
-        <div class="dpad-center" style="grid-area:md"></div>
-        <button class="dpad-btn" data-key="ArrowRight" type="button" style="grid-area:rt">►</button>
-        <button class="dpad-btn" data-key="ArrowDown"  type="button" style="grid-area:dn">▼</button>
+      <div id="stick" role="group" aria-label="Analógico de movimento e navegação">
+        <span id="stickThumb" aria-hidden="true"></span>
       </div>
       <!-- Utilitários centrais: armas + ESC -->
       <div class="pad-utils">
@@ -174,6 +178,7 @@
   </div>
 </div>
 
+<script src="controls.js"></script>
 <script>
 (function () {
   'use strict';
@@ -183,6 +188,7 @@
   var bootBtn = document.getElementById('bootBtn');
   var bootErr = document.getElementById('bootErr');
   var pad     = document.getElementById('pad');
+  bindDoomControls(canvas, pad, bootBtn);
 
   function showErr(msg) {
     bootErr.textContent = msg;
@@ -202,73 +208,6 @@
   window.addEventListener('unhandledrejection', function (e) {
     var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
     showErr('Erro: ' + msg);
-  });
-
-  // ---- touch controls -------------------------------------------------
-  var KEYS = {
-    ArrowUp:    { key: 'ArrowUp',    code: 'ArrowUp',     keyCode: 38 },
-    ArrowDown:  { key: 'ArrowDown',  code: 'ArrowDown',   keyCode: 40 },
-    ArrowLeft:  { key: 'ArrowLeft',  code: 'ArrowLeft',   keyCode: 37 },
-    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight',  keyCode: 39 },
-    Control:    { key: 'Control',    code: 'ControlLeft', keyCode: 17 },
-    Space:      { key: ' ',          code: 'Space',       keyCode: 32 },
-    Shift:      { key: 'Shift',      code: 'ShiftLeft',   keyCode: 16 },
-    Escape:     { key: 'Escape',     code: 'Escape',      keyCode: 27 },
-    Enter:      { key: 'Enter',      code: 'Enter',       keyCode: 13 },
-    KeyQ:       { key: 'q',          code: 'KeyQ',        keyCode: 81 },
-    KeyE:       { key: 'e',          code: 'KeyE',        keyCode: 69 },
-    Digit1:     { key: '1',          code: 'Digit1',      keyCode: 49 },
-    Digit2:     { key: '2',          code: 'Digit2',      keyCode: 50 },
-    Digit3:     { key: '3',          code: 'Digit3',      keyCode: 51 }
-  };
-
-  function send(type, name) {
-    var k = KEYS[name];
-    if (!k) { return; }
-    var ev = new KeyboardEvent(type, {
-      key: k.key, code: k.code, keyCode: k.keyCode, which: k.keyCode,
-      bubbles: true, cancelable: true
-    });
-    try {
-      Object.defineProperty(ev, 'keyCode', { get: function () { return k.keyCode; } });
-      Object.defineProperty(ev, 'which',   { get: function () { return k.keyCode; } });
-    } catch (e) { /* engine already reports these correctly */ }
-    document.dispatchEvent(ev);
-    canvas.dispatchEvent(ev);
-  }
-
-  function bindHold(el, name) {
-    var down = false;
-    function press(ev) {
-      ev.preventDefault();
-      if (down) { return; }
-      down = true; el.classList.add('on'); send('keydown', name);
-    }
-    function release(ev) {
-      if (ev && ev.preventDefault) { ev.preventDefault(); }
-      if (!down) { return; }
-      down = false; el.classList.remove('on'); send('keyup', name);
-    }
-    el.addEventListener('touchstart', press, { passive: false });
-    el.addEventListener('touchend', release, { passive: false });
-    el.addEventListener('touchcancel', release, { passive: false });
-    el.addEventListener('mousedown', press);
-    el.addEventListener('mouseup', release);
-    el.addEventListener('mouseleave', release);
-    window.addEventListener('blur', function () { release(null); });
-  }
-
-  var btns = document.querySelectorAll('[data-key]');
-  for (var i = 0; i < btns.length; i++) {
-    bindHold(btns[i], btns[i].getAttribute('data-key'));
-  }
-
-  var runOn = false;
-  var runToggle = document.getElementById('runToggle');
-  runToggle.addEventListener('click', function () {
-    runOn = !runOn;
-    runToggle.classList.toggle('on', runOn);
-    send(runOn ? 'keydown' : 'keyup', 'Shift');
   });
 
   // ---- emscripten module ----------------------------------------------
@@ -311,7 +250,8 @@
 
     var args = [
       '-iwad', 'DOOM1.WAD',
-      '-window', '-nogui', '-nomusic',
+      // A captura do mouse é solicitada pelo navegador no clique dentro da fase.
+      '-window', '-nograbmouse', '-nogui', '-nomusic',
       '-config', 'default.cfg',
       '-savedir', '/savefiles'
     ];
