@@ -417,7 +417,7 @@ a { color: inherit; text-decoration: none; }
   --tech-icon-filter: grayscale(1) brightness(0) invert(.8);
   --danger: #f08a9d;
   --header-bg: rgb(9 9 9 / 94%);
-  --contribution-0: #161b22;
+  --contribution-0: #1a1a1b;
   --contribution-1: #0e4429;
   --contribution-2: #006d32;
   --contribution-3: #26a641;
