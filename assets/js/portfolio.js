@@ -24,6 +24,106 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const contributionsGrid = document.getElementById('contributions-grid');
+  const contributionsStatus = document.getElementById('contributions-status');
+  const contributionsTotal = document.getElementById('contributions-total');
+  if (contributionsGrid && contributionsStatus) {
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const contributionUrl = 'https://github-contributions-api.jogruber.de/v4/Gusta-collab?y=last';
+    const dayLabels = [
+      { row: 0, label: 'Dom' },
+      { row: 2, label: 'Ter' },
+      { row: 4, label: 'Qui' },
+    ];
+
+    const loadContributions = async () => {
+      try {
+        const response = await fetch(contributionUrl, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error(`GitHub contributions API returned ${response.status}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload.contributions) || payload.contributions.length === 0) {
+          throw new Error('GitHub contributions API returned no contribution days');
+        }
+
+        const days = payload.contributions.map(day => {
+          const date = new Date(`${day.date}T00:00:00Z`);
+          if (!Number.isFinite(date.getTime()) || !Number.isFinite(day.count) || !Number.isInteger(day.level) || day.level < 0 || day.level > 4) {
+            throw new Error('GitHub contributions API returned invalid day data');
+          }
+          return { date, count: day.count, level: day.level };
+        });
+        const firstDate = days[0].date;
+        const sundayOffset = firstDate.getUTCDay();
+        const gridStart = new Date(firstDate);
+        gridStart.setUTCDate(gridStart.getUTCDate() - sundayOffset);
+        const dayWidth = 13;
+        const cellSize = 10;
+        const leftOffset = 28;
+        const topOffset = 20;
+        const weekCount = Math.floor((days[days.length - 1].date - gridStart) / (7 * 24 * 60 * 60 * 1000)) + 1;
+        const width = leftOffset + weekCount * dayWidth + 4;
+        const height = topOffset + 7 * dayWidth + 4;
+        contributionsGrid.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        contributionsGrid.setAttribute('width', String(width));
+        contributionsGrid.setAttribute('height', String(height));
+
+        dayLabels.forEach(({ row, label }) => {
+          const text = document.createElementNS(svgNamespace, 'text');
+          text.setAttribute('x', '0');
+          text.setAttribute('y', String(topOffset + row * dayWidth + cellSize - 1));
+          text.textContent = label;
+          contributionsGrid.append(text);
+        });
+
+        let lastMonthLabelX = -Infinity;
+        days.forEach(({ date, count, level }) => {
+          const dayOffset = Math.floor((date - gridStart) / (24 * 60 * 60 * 1000));
+          const week = Math.floor(dayOffset / 7);
+          const row = date.getUTCDay();
+          const x = leftOffset + week * dayWidth;
+          const y = topOffset + row * dayWidth;
+
+          if (date.getUTCDate() === 1 && x - lastMonthLabelX >= 24) {
+            const month = document.createElementNS(svgNamespace, 'text');
+            month.setAttribute('x', String(x));
+            month.setAttribute('y', '11');
+            month.textContent = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' }).format(date).replace('.', '');
+            contributionsGrid.append(month);
+            lastMonthLabelX = x;
+          }
+
+          const cell = document.createElementNS(svgNamespace, 'rect');
+          cell.setAttribute('class', 'contribution-day');
+          cell.setAttribute('data-level', String(level));
+          cell.setAttribute('x', String(x));
+          cell.setAttribute('y', String(y));
+          cell.setAttribute('width', String(cellSize));
+          cell.setAttribute('height', String(cellSize));
+          cell.setAttribute('rx', '3');
+          cell.setAttribute('ry', '3');
+          cell.setAttribute('aria-label', `${count} contribuições em ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`);
+          const title = document.createElementNS(svgNamespace, 'title');
+          title.textContent = `${count} contribuições em ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
+          cell.append(title);
+          contributionsGrid.append(cell);
+        });
+
+        if (contributionsTotal && Number.isFinite(payload.total?.lastYear)) {
+          contributionsTotal.textContent = `${payload.total.lastYear.toLocaleString('pt-BR')} contribuições no último ano`;
+          contributionsTotal.hidden = false;
+        }
+        contributionsGrid.removeAttribute('hidden');
+        contributionsStatus.textContent = 'Gráfico de contribuições carregado.';
+        contributionsStatus.classList.add('sr-only');
+      } catch (error) {
+        console.error('Não foi possível carregar as contribuições do GitHub.', error);
+        contributionsStatus.textContent = 'Não foi possível carregar o gráfico agora. Consulte o perfil no GitHub pelo link acima.';
+      }
+    };
+
+    loadContributions();
+  }
+
   document.querySelectorAll('.project-card').forEach(card => {
     const button = card.querySelector('.project-toggle');
     const details = button && document.getElementById(button.getAttribute('aria-controls'));
