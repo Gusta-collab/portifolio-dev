@@ -27,18 +27,57 @@ document.addEventListener('DOMContentLoaded', () => {
   const contributionsGrid = document.getElementById('contributions-grid');
   const contributionsStatus = document.getElementById('contributions-status');
   const contributionsTotal = document.getElementById('contributions-total');
-  if (contributionsGrid && contributionsStatus) {
+  const contributionsFallback = document.getElementById('contributions-fallback');
+  if (contributionsGrid && contributionsStatus && contributionsFallback) {
     const svgNamespace = 'http://www.w3.org/2000/svg';
     const contributionUrl = 'https://github-contributions-api.jogruber.de/v4/Gusta-collab?y=last';
+    const requestTimeoutMs = 8000;
     const dayLabels = [
       { row: 0, label: 'Dom' },
       { row: 2, label: 'Ter' },
       { row: 4, label: 'Qui' },
     ];
 
+    let gridLoaded = false;
+    let fallbackLoaded = false;
+    const fallbackTimeout = window.setTimeout(() => {
+      if (gridLoaded || fallbackLoaded) return;
+      contributionsFallback.hidden = true;
+      contributionsStatus.classList.remove('sr-only');
+      contributionsStatus.textContent = 'O gráfico não carregou. Consulte as contribuições diretamente no GitHub.';
+    }, 12000);
+
+    const showFallback = () => {
+      fallbackLoaded = true;
+      window.clearTimeout(fallbackTimeout);
+      if (gridLoaded) return;
+      contributionsStatus.textContent = 'Gráfico de contribuições carregado.';
+      contributionsStatus.classList.add('sr-only');
+    };
+
+    const handleFallbackError = () => {
+      if (gridLoaded) return;
+      window.clearTimeout(fallbackTimeout);
+      contributionsFallback.hidden = true;
+      contributionsStatus.classList.remove('sr-only');
+      contributionsStatus.textContent = 'O gráfico não carregou. Consulte as contribuições diretamente no GitHub.';
+    };
+
+    contributionsFallback.addEventListener('load', showFallback, { once: true });
+    contributionsFallback.addEventListener('error', handleFallbackError, { once: true });
+    if (contributionsFallback.complete) {
+      if (contributionsFallback.naturalWidth > 0) showFallback();
+      else handleFallbackError();
+    }
+
     const loadContributions = async () => {
+      const controller = new AbortController();
+      const requestTimeout = window.setTimeout(() => controller.abort(), requestTimeoutMs);
       try {
-        const response = await fetch(contributionUrl, { headers: { Accept: 'application/json' } });
+        const response = await fetch(contributionUrl, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error(`GitHub contributions API returned ${response.status}`);
         const payload = await response.json();
         if (!Array.isArray(payload.contributions) || payload.contributions.length === 0) {
@@ -112,12 +151,16 @@ document.addEventListener('DOMContentLoaded', () => {
           contributionsTotal.textContent = `${payload.total.lastYear.toLocaleString('pt-BR')} contribuições no último ano`;
           contributionsTotal.hidden = false;
         }
+        gridLoaded = true;
+        window.clearTimeout(fallbackTimeout);
+        contributionsFallback.hidden = true;
         contributionsGrid.removeAttribute('hidden');
         contributionsStatus.textContent = 'Gráfico de contribuições carregado.';
         contributionsStatus.classList.add('sr-only');
       } catch (error) {
         console.error('Não foi possível carregar as contribuições do GitHub.', error);
-        contributionsStatus.textContent = 'Não foi possível carregar o gráfico agora. Consulte o perfil no GitHub pelo link acima.';
+      } finally {
+        window.clearTimeout(requestTimeout);
       }
     };
 

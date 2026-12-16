@@ -546,6 +546,8 @@ a.info-item:hover { color: var(--accent); }
 .contributions-intro .icon { width: 14px; height: 14px; }
 .contributions-chart { min-width: 0; overflow-x: auto; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .contributions-status { color: var(--muted); font-family: var(--mono); font-size: 0.6875rem; }
+.contributions-fallback { display: block; width: 100%; min-width: 560px; height: auto; }
+.contributions-fallback[hidden] { display: none; }
 .contributions-grid { display: block; width: 100%; min-width: 560px; height: auto; }
 .contributions-grid[hidden] { display: none; }
 .contributions-grid text { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
@@ -718,6 +720,7 @@ a.info-item:hover { color: var(--accent); }
   .contributions-panel { gap: 16px; }
   .contributions-intro { align-items: flex-start; flex-direction: column; gap: 10px; }
   .contributions-chart { padding: 12px; }
+  .contributions-fallback { min-width: 520px; }
   .contributions-grid { min-width: 520px; }
   .about-copy { font-size: 0.75rem; }
   .stack-row { grid-template-columns: 1fr; gap: 10px; padding-block: 15px; }
