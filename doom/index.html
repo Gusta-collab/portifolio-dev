@@ -30,22 +30,16 @@
   #fullscreenBtn:hover { background: #292929; }
   #fullscreenBtn:focus-visible { outline: 2px solid #ff944d; outline-offset: 3px; }
   #fullscreenBtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  #fullscreenStatus {
-    position: fixed; top: 56px; left: 50%; z-index: 30;
-    transform: translateX(-50%); width: max-content; max-width: 90%;
-    padding: 7px 12px; border: 1px solid #666; border-radius: 6px;
-    background: #181818; color: #eee; font-size: 12px; text-align: center;
-  }
-  #fullscreenStatus[hidden] { display: none; }
-  #screen:fullscreen,
-  #screen:-webkit-full-screen {
+  html.game-tab-fullscreen,
+  html.game-tab-fullscreen body { width: 100%; height: 100%; overflow: hidden; }
+  html.game-tab-fullscreen #screen {
     position: fixed; inset: 0; z-index: 100;
     width: 100vw; height: 100vh; min-height: 0; flex: none;
   }
   @supports (height: 100dvh) {
-    #screen:fullscreen,
-    #screen:-webkit-full-screen { height: 100dvh; }
+    html.game-tab-fullscreen #screen { height: 100dvh; }
   }
+  html.game-tab-fullscreen #fullscreenBtn { z-index: 110; }
   canvas[data-menu] { cursor: default !important; }
   canvas {
     display: block; width: 100%; height: 100%;
@@ -164,7 +158,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /></svg>
       <span id="fullscreenLabel">Tela cheia</span>
     </button>
-    <div id="fullscreenStatus" role="status" aria-live="polite" hidden></div>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="mouseHint" hidden>Clique no jogo para controlar a visão. Esc solta o mouse.</div>
     <div id="boot">
@@ -219,39 +212,22 @@
   var bootBtn = document.getElementById('bootBtn');
   var bootErr = document.getElementById('bootErr');
   var pad     = document.getElementById('pad');
-  var screen  = document.getElementById('screen');
   var fullscreenBtn = document.getElementById('fullscreenBtn');
   var fullscreenLabel = document.getElementById('fullscreenLabel');
-  var fullscreenStatus = document.getElementById('fullscreenStatus');
   bindDoomControls(canvas, pad, bootBtn);
 
   function syncFullscreenButton() {
-    var active = document.fullscreenElement === screen;
+    var active = document.documentElement.classList.contains('game-tab-fullscreen');
     var label = active ? 'Sair da tela cheia' : 'Tela cheia';
     fullscreenLabel.textContent = label;
     fullscreenBtn.setAttribute('aria-label', active ? 'Sair da tela cheia' : 'Ativar tela cheia');
     fullscreenBtn.title = active ? 'Sair da tela cheia' : 'Ativar tela cheia';
-    fullscreenStatus.hidden = true;
   }
 
-  fullscreenBtn.addEventListener('click', async function () {
-    fullscreenStatus.hidden = true;
-    try {
-      if (document.fullscreenElement === screen) {
-        await document.exitFullscreen();
-      } else if (screen.requestFullscreen) {
-        await screen.requestFullscreen();
-      } else {
-        fullscreenStatus.textContent = 'Este navegador não oferece tela cheia para esta página.';
-        fullscreenStatus.hidden = false;
-      }
-    } catch (error) {
-      console.error('Não foi possível alternar para tela cheia.', error);
-      fullscreenStatus.textContent = 'Não foi possível ativar a tela cheia. Tente pelo botão do navegador.';
-      fullscreenStatus.hidden = false;
-    }
+  fullscreenBtn.addEventListener('click', function () {
+    document.documentElement.classList.toggle('game-tab-fullscreen');
+    syncFullscreenButton();
   });
-  document.addEventListener('fullscreenchange', syncFullscreenButton);
   syncFullscreenButton();
 
   function showErr(msg) {
