@@ -28,7 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const contributionsStatus = document.getElementById('contributions-status');
   const contributionsTotal = document.getElementById('contributions-total');
   const contributionsFallback = document.getElementById('contributions-fallback');
-  if (contributionsGrid && contributionsStatus && contributionsFallback) {
+  const contributionsTooltip = document.getElementById('contributions-tooltip');
+  if (contributionsGrid && contributionsStatus && contributionsFallback && contributionsTooltip) {
     const svgNamespace = 'http://www.w3.org/2000/svg';
     const contributionUrl = 'https://github-contributions-api.jogruber.de/v4/Gusta-collab?y=last';
     const requestTimeoutMs = 8000;
@@ -37,6 +38,28 @@ document.addEventListener('DOMContentLoaded', () => {
       { row: 2, label: 'Ter' },
       { row: 4, label: 'Qui' },
     ];
+    const hideContributionTooltip = () => { contributionsTooltip.hidden = true; };
+    window.addEventListener('scroll', hideContributionTooltip, true);
+    window.addEventListener('blur', hideContributionTooltip);
+    const showContributionTooltip = (cell, event) => {
+      const count = Number(cell.dataset.count);
+      const date = new Date(`${cell.dataset.date}T00:00:00Z`);
+      const countLabel = `${count.toLocaleString('pt-BR')} ${count === 1 ? 'contribuição' : 'contribuições'}`;
+      const dateLabel = date.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+      contributionsTooltip.textContent = `${countLabel} em ${dateLabel}`;
+      contributionsTooltip.hidden = false;
+      const tooltipRect = contributionsTooltip.getBoundingClientRect();
+      const halfWidth = tooltipRect.width / 2;
+      const left = Math.max(halfWidth + 8, Math.min(event.clientX, window.innerWidth - halfWidth - 8));
+      const top = Math.max(tooltipRect.height + 16, event.clientY - 8);
+      contributionsTooltip.style.left = `${left}px`;
+      contributionsTooltip.style.top = `${top}px`;
+    };
 
     let gridLoaded = false;
     let fallbackLoaded = false;
@@ -140,10 +163,13 @@ document.addEventListener('DOMContentLoaded', () => {
           cell.setAttribute('height', String(cellSize));
           cell.setAttribute('rx', '3');
           cell.setAttribute('ry', '3');
-          cell.setAttribute('aria-label', `${count} contribuições em ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`);
-          const title = document.createElementNS(svgNamespace, 'title');
-          title.textContent = `${count} contribuições em ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
-          cell.append(title);
+          cell.dataset.count = String(count);
+          cell.dataset.date = date.toISOString().slice(0, 10);
+          const accessibleLabel = `${count} ${count === 1 ? 'contribuição' : 'contribuições'} em ${date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}`;
+          cell.setAttribute('aria-label', accessibleLabel);
+          cell.addEventListener('pointerenter', event => showContributionTooltip(cell, event));
+          cell.addEventListener('pointermove', event => showContributionTooltip(cell, event));
+          cell.addEventListener('pointerleave', hideContributionTooltip);
           contributionsGrid.append(cell);
         });
 

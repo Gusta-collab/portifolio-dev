@@ -551,7 +551,18 @@ a.info-item:hover { color: var(--accent); }
 .contributions-grid { display: block; width: 100%; min-width: 560px; height: auto; }
 .contributions-grid[hidden] { display: none; }
 .contributions-grid text { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
-.contribution-day { stroke: var(--line); stroke-width: .5px; }
+.contribution-day { stroke: var(--line); stroke-width: .5px; cursor: help; }
+.contribution-day:hover { stroke: var(--fg); stroke-width: 1.5px; }
+.contributions-tooltip {
+  position: fixed; z-index: 220; max-width: calc(100vw - 24px);
+  transform: translate(-50%, calc(-100% - 10px));
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface-raised); color: var(--fg);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+  font-family: var(--mono); font-size: 0.625rem; line-height: 1.4;
+  white-space: nowrap; pointer-events: none;
+}
+.contributions-tooltip[hidden] { display: none; }
 .contribution-day[data-level="0"] { fill: var(--contribution-0); }
 .contribution-day[data-level="1"] { fill: var(--contribution-1); }
 .contribution-day[data-level="2"] { fill: var(--contribution-2); }
